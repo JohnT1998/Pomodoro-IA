@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <title>Pomodoro Couture - Ultra Performance Hub</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,300;1,400&family=Outfit:wght=200;300;400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --accent: #e0a94a;
+            --bg: #000000;
+            --text: #ffffff;
+            --text-muted: #444444;
+            --panel-bg: #050505;
+            --border: #121212;
+            --chat-bot: #0a0a0a;
+            --chat-user: #111111;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Outfit', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: 3rem 2rem;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Menu Superior */
+        .top-bar {
+            position: absolute;
+            top: 2rem;
+            right: 2rem;
+            display: flex;
+            gap: 1.5rem;
+            z-index: 10;
+        }
+        .icon-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: color 0.25s ease;
+            user-select: none;
+        }
+        .icon-btn:hover, .icon-btn.active {
+            color: var(--accent);
+        }
+        .icon-btn svg {
+            width: 24px;
+            height: 24px;
+            fill: currentColor;
+        }
+
+        /* Estrutura Central */
+        .pomodoro-container {
+            text-align: center;
+            margin: auto;
+            max-width: 500px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        /* Abas de Modos */
+        .modes-switch {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+        }
+        .mode-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 300;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            cursor: pointer;
+            padding: 0.6rem 0;
+            position: relative;
+            transition: color 0.25s ease;
+            user-select: none;
+        }
+        .mode-btn:hover, .mode-btn.active { color: var(--text); }
+        .mode-btn::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 50%; width: 0; height: 1px;
+            background-color: var(--accent);
+            transition: width 0.25s ease, left 0.25s ease;
+        }
+        .mode-btn.active::after { width: 100%; left: 0; }
+
+        /* O Cronómetro */
+        .timer-display {
+            font-family: 'Cormorant Garamond', serif;
+            font-style: italic;
+            font-size: 9rem;
+            font-weight: 300;
+            line-height: 1;
+            letter-spacing: -0.02em;
+            margin: 1rem 0;
+            user-select: none;
+        }
+
+        /* Controlos Principais */
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 2.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .btn-main {
+            background-color: var(--text);
+            color: var(--bg);
+            border: none;
+            font-family: 'Outfit', sans-serif;
+            font-size: 1rem;
+            font-weight: 500;
+            letter-spacing: 0.25em;
+            text-transform: uppercase;
+            padding: 1rem 3.5rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            user-select: none;
+        }
+        .btn-main:hover {
+            background-color: var(--accent);
+            transform: translateY(-1px);
+        }
+        .btn-skip {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 0.5rem;
+            transition: color 0.25s ease;
+            user-select: none;
+        }
+        .btn-skip:hover { color: var(--text); }
+        .btn-skip svg { width: 22px; height: 22px; fill: currentColor; }
+
+        /* Lista de Tarefas Minimalista */
+        .task-section {
+            width: 100%;
+            max-width: 350px;
+            border-top: 1px solid #111;
+            padding-top: 2rem;
+            text-align: left;
+        }
+        .task-input-container {
+            display: flex;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .task-input {
+            background: none;
+            border: none;
+            color: var(--text);
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.9rem;
+            width: 100%;
+        }
+        .task-input::placeholder { color: #222; font-style: italic; }
+        .task-input:focus { outline: none; }
+        .task-add-btn { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.2rem; user-select: none; }
+        .task-add-btn:hover { color: var(--accent); }
+        
+        .tasks-list { list-style: none; max-height: 120px; overflow-y: auto; }
+        .task-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+            padding: 0.5rem 0;
+            color: #888;
+        }
+        .task-item.completed span { text-decoration: line-through; color: #222; }
+        .task-check { cursor: pointer; margin-right: 0.8rem; accent-color: var(--accent); }
+        .task-delete { background: none; border: none; color: #222; cursor: pointer; font-size: 0.8rem; user-select: none; }
+        .task-delete:hover { color: #ff5555; }
+
+        /* Painel do Chat IA */
+        .ai-panel {
+            width: 100%;
+            max-width: 420px;
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-top: 1rem;
+            display: none;
+            flex-direction: column;
+            will-change: transform, opacity;
+            animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .ai-panel.active { display: flex; }
+        .ai-panel-title {
+            font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted);
+            letter-spacing: 0.1em; margin-bottom: 1rem; text-align: center; user-select: none;
+        }
+        .ai-chat-box {
+            width: 100%; height: 220px; overflow-y: auto;
+            border: 1px solid #111; background: #000; border-radius: 8px;
+            padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem;
+            text-align: left;
+        }
+        .ai-msg {
+            max-width: 85%; padding: 0.7rem 1rem; border-radius: 8px;
+            font-size: 0.85rem; line-height: 1.4; word-wrap: break-word;
+        }
+        .ai-msg.bot { background-color: var(--chat-bot); color: #ccc; align-self: flex-start; border-left: 2px solid var(--accent); }
+        .ai-msg.user { background-color: var(--chat-user); color: #fff; align-self: flex-end; }
+        
+        /* Caixa de Ativação Automática de Chave */
+        .api-auto-box {
+            background: #0a0a0a; border: 1px dashed #222; padding: 1rem;
+            border-radius: 8px; text-align: center; display: flex; flex-direction: column; gap: 0.6rem;
+        }
+        .api-auto-box p { font-size: 0.8rem; color: #888; }
+        .api-auto-box a { color: var(--accent); text-decoration: none; font-size: 0.75rem; }
+        .api-auto-box a:hover { text-decoration: underline; }
+        .api-auto-input-container { display: flex; gap: 0.5rem; margin-top: 0.2rem; }
+        .api-auto-input {
+            flex: 1; background: #000; border: 1px solid #151515; color: var(--accent);
+            padding: 0.5rem; border-radius: 6px; font-size: 0.8rem; font-family: 'Outfit', sans-serif;
+        }
+        .api-auto-input:focus { outline: none; border-color: var(--accent); }
+        .api-auto-btn { background: var(--text); color: var(--bg); border: none; padding: 0 1rem; border-radius: 6px; font-size: 0.8rem; font-weight: 500; cursor: pointer; user-select: none; }
+        .api-auto-btn:hover { background: var(--accent); }
+
+        .ai-quick-tags { display: flex; gap: 0.5rem; margin-top: 0.75rem; justify-content: center; flex-wrap: wrap; }
+        .ai-tag {
+            background: none; border: 1px solid #151515; color: #666; font-size: 0.7rem;
+            padding: 0.4rem 0.8rem; border-radius: 20px; cursor: pointer; transition: all 0.2s;
+            user-select: none;
+        }
+        .ai-tag:hover { border-color: var(--accent); color: #fff; }
+
+        .ai-input-container { display: flex; gap: 0.5rem; margin-top: 1rem; }
+        .ai-input {
+            flex: 1; background-color: #000; border: 1px solid #151515;
+            color: #fff; padding: 0.7rem 1rem; border-radius: 8px; font-family: 'Outfit', sans-serif;
+            font-size: 0.85rem;
+        }
+        .ai-input:focus { border-color: var(--accent); outline: none; }
+        .ai-send-btn {
+            background-color: var(--text); color: var(--bg); border: none;
+            padding: 0 1.2rem; border-radius: 8px; font-weight: 500; cursor: pointer; transition: all 0.2s;
+            user-select: none;
+        }
+        .ai-send-btn:hover { background-color: var(--accent); }
+
+        /* Tracker de Performance */
+        .stats-section {
+            width: 100%; max-width: 350px; border-top: 1px solid #111;
+            padding-top: 2rem; display: flex; justify-content: space-around; align-items: center; margin-top: 1rem;
+            user-select: none;
+        }
+        .stat-box { display: flex; flex-direction: column; align-items: center; }
+        .stat-num { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 2.2rem; font-weight: 300; color: var(--accent); line-height: 1; }
+        .stat-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); margin-top: 0.4rem; }
+
+        /* Rodapé */
+        footer { width: 100%; max-width: 500px; display: flex; justify-content: center; align-items: center; font-size: 0.85rem; color: var(--text-muted); letter-spacing: 0.05em; margin-top: 1.5rem; user-select: none; }
+
+        /* Configurações Modais */
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.98); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.25s ease; z-index: 100; will-change: opacity; }
+        .modal.active { opacity: 1; pointer-events: auto; }
+        .modal-content { background-color: var(--panel-bg); border: 1px solid var(--border); padding: 2.5rem; border-radius: 12px; width: 90%; max-width: 380px; position: relative; max-height: 90vh; overflow-y: auto; }
+        .modal-close { position: absolute; top: 1.5rem; right: 1.5rem; background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.1rem; user-select: none; }
+        .modal h3 { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 1.8rem; margin-bottom: 2rem; text-align: center; user-select: none; }
+        .input-group { margin-bottom: 1.2rem; }
+        .input-group label { display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); margin-bottom: 0.4rem; user-select: none; }
+        .input-group input { width: 100%; background-color: #000; border: 1px solid #151515; color: var(--text); padding: 0.6rem 1rem; border-radius: 6px; font-family: 'Outfit', sans-serif; }
+        .input-group input:focus { border-color: var(--accent); outline: none; }
+
+        .toggle-group { display: flex; justify-content: space-between; align-items: center; margin-top: 1.2rem; padding-top: 0.6rem; user-select: none; }
+        .toggle-group span { font-size: 0.85rem; color: #666; }
+        .switch { position: relative; display: inline-block; width: 40px; height: 24px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #151515; transition: .25s; border-radius: 24px; }
+        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 4px; bottom: 4px; background-color: white; transition: .25s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--accent); }
+        input:checked + .slider:before { transform: translateX(16px); }
+        .btn-reset { background: none; border: 1px solid #201010; color: #ff5555; width: 100%; padding: 0.6rem; border-radius: 6px; font-size: 0.8rem; text-transform: uppercase; cursor: pointer; margin-top: 1.5rem; user-select: none; }
+
+        /* Versão Vertical */
+        @media (orientation: portrait) {
+            body { padding: 6rem 3rem; }
+            .pomodoro-container { max-width: 550px; gap: 4.5rem; }
+            .mode-btn { font-size: 1.2rem; letter-spacing: 0.25em; }
+            .timer-display { font-size: 15rem; margin: 2rem 0; }
+            .btn-main { font-size: 1.3rem; padding: 1.4rem 5rem; }
+            .btn-skip svg { width: 32px; height: 32px; }
+            .task-section { max-width: 420px; padding-top: 3rem; }
+            .task-input { font-size: 1.2rem; }
+            .task-item { font-size: 1.2rem; padding: 0.8rem 0; }
+            
+            .ai-panel { max-width: 480px; padding: 2.2rem; }
+            .ai-panel-title { font-size: 1.1rem; }
+            .ai-chat-box { height: 340px; gap: 1.1rem; }
+            .ai-msg { font-size: 1.15rem; max-width: 90%; padding: 0.9rem 1.3rem; }
+            .ai-tag { font-size: 0.95rem; padding: 0.6rem 1.1rem; }
+            .ai-input { font-size: 1.15rem; padding: 1.1rem; }
+            .ai-send-btn { font-size: 1.1rem; padding: 0 1.8rem; }
+
+            .stats-section { max-width: 420px; padding-top: 3rem; }
+            .stat-num { font-size: 3.8rem; }
+            .stat-label { font-size: 0.95rem; margin-top: 0.6rem; }
+            footer { font-size: 1.1rem; margin-top: 4rem; }
+        }
+        
+        @keyframes slideUp { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <button class="icon-btn" id="aiToggle" title="Copiloto Omnisciente">
+            <svg viewBox="0 0 24 24"><path d="M12 2c-4.97 0-9 4.03-9 9 0 2.12.74 4.07 1.97 5.61L4.35 19.4c-.39.39-.39 1.02 0 1.41.39.39 1.02.39 1.41 0l2.79-2.79C10.09 18.71 11.03 19 12 19c4.97 0 9-4.03 9-9s-4.03-9-9-9zm0 15c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6z"/></svg>
+        </button>
+        <button class="icon-btn" id="openSettings" title="Configurações">
+            <svg viewBox="0 0 24 24"><path d="M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64l2.11 1.65c-.04.32-.07.65-.07.98s.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.23.09.49 0 .61-.22l2-3.46c.12-.22-.07-.49-.12-.64l-2.11-1.65zM12 15.5c-1.93 0-3.5-1.57-3.5-3.5s1.57-3.5 3.5-3.5 3.5 1.57 3.5 3.5-1.57 3.5-3.5 3.5z"/></svg>
+        </button>
+    </div>
+
+    <div class="pomodoro-container">
+        <div class="modes-switch">
+            <button class="mode-btn active" data-mode="pomodoro">Pomodoro</button>
+            <button class="mode-btn" data-mode="short">Pausa Curta</button>
+            <button class="mode-btn" data-mode="long">Pausa Longa</button>
+        </div>
+
+        <div class="timer-display" id="timer">25:00</div>
+
+        <div class="controls">
+            <button class="btn-main" id="playPause">Foco</button>
+            <button class="btn-skip" id="skipTimer">
+                <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+            </button>
+        </div>
+
+        <div class="task-section">
+            <div class="task-input-container">
+                <input type="text" class="task-input" id="taskInput" placeholder="Escreva o seu foco atual...">
+                <button class="task-add-btn" id="addTaskBtn">+</button>
+            </div>
+            <ul class="tasks-list" id="tasksList"></ul>
+        </div>
+
+        <div class="ai-panel" id="aiPanel">
+            <div class="ai-panel-title">Copiloto Omnisciente (Gemini)</div>
+            <div class="ai-chat-box" id="aiChatBox"></div>
+            <div class="ai-quick-tags" id="aiQuickTags">
+                <button class="ai-tag" onclick="useAiTag('tudo')">Explicar Assunto</button>
+                <button class="ai-tag" onclick="useAiTag('code')">Bugs e Código</button>
+                <button class="ai-tag" onclick="useAiTag('resumo')">Resumir Matéria</button>
+            </div>
+            <div class="ai-input-container" id="aiInputWrapper">
+                <input type="text" class="ai-input" id="aiInput" placeholder="Pergunta-me absolutamente qualquer coisa...">
+                <button class="ai-send-btn" id="aiSendBtn">→</button>
+            </div>
+        </div>
+
+        <div class="stats-section">
+            <div class="stat-box">
+                <span class="stat-num" id="statToday">0</span>
+                <span class="stat-label">Hoje</span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-num" id="statMonth">0</span>
+                <span class="stat-label">Mês</span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-num" id="statYear">0</span>
+                <span class="stat-label">Ano</span>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div style="font-family: 'Cormorant Garamond', serif; font-style: italic;">Minimal Performance Couture</div>
+    </footer>
+
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <button class="modal-close" id="closeSettings">✕</button>
+            <h3>Configurações</h3>
+            
+            <div class="input-group">
+                <label>Minutos Pomodoro</label>
+                <input type="number" id="inputPomodoro" value="25" min="1">
+            </div>
+            <div class="input-group">
+                <label>Pausa Curta</label>
+                <input type="number" id="inputShort" value="5" min="1">
+            </div>
+            <div class="input-group">
+                <label>Pausa Longa</label>
+                <input type="number" id="inputLong" value="15" min="1">
+            </div>
+
+            <div class="toggle-group">
+                <span>Som de Alerta Sonoro</span>
+                <label class="switch">
+                    <input type="checkbox" id="toggleSound" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="toggle-group">
+                <span>Avanço Automático</span>
+                <label class="switch">
+                    <input type="checkbox" id="toggleAutoBreak">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <button class="btn-reset" id="resetHistory">Reset Histórico & Dados</button>
+        </div>
+    </div>
+
+    <script>
+        let pomodoroHistory = {};
+        let tasks = [];
+        try { pomodoroHistory = JSON.parse(localStorage.getItem('pomodoro_detailed_history')) || {}; } catch(e) { pomodoroHistory = {}; }
+        try { tasks = JSON.parse(localStorage.getItem('pomodoro_tasks')) || []; } catch(e) { tasks = []; }
+
+        let times = { pomodoro: 25 * 60, short: 5 * 60, long: 15 * 60 };
+        let currentMode = 'pomodoro';
+        let timeLeft = times[currentMode];
+        let timerId = null;
+        
+        const timerDisplay = document.getElementById('timer');
+        const playPauseBtn = document.getElementById('playPause');
+        const skipBtn = document.getElementById('skipTimer');
+        const modeButtons = document.querySelectorAll('.mode-btn');
+        const settingsModal = document.getElementById('settingsModal');
+        const aiPanel = document.getElementById('aiPanel');
+        const aiChatBox = document.getElementById('aiChatBox');
+        const aiInput = document.getElementById('aiInput');
+        const aiSendBtn = document.getElementById('aiSendBtn');
+        const aiInputWrapper = document.getElementById('aiInputWrapper');
+        const aiQuickTags = document.getElementById('aiQuickTags');
+        const tasksList = document.getElementById('tasksList');
+        const taskInput = document.getElementById('taskInput');
+        const addTaskBtn = document.getElementById('addTaskBtn');
+
+        function updateDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            timerDisplay.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function updateStatsTracker() {
+            const now = new Date();
+            const yearStr = now.getFullYear().toString();
+            const monthStr = `${yearStr}-${(now.getMonth() + 1).toString().padStart(2, '0')}`;
+            const todayStr = `${monthStr}-${now.getDate().toString().padStart(2, '0')}`;
+
+            let todayCount = pomodoroHistory[todayStr] || 0;
+            let monthCount = 0; let yearCount = 0;
+
+            for (const dateKey in pomodoroHistory) {
+                if (dateKey.startsWith(yearStr)) {
+                    yearCount += pomodoroHistory[dateKey];
+                    if (dateKey.startsWith(monthStr)) monthCount += pomodoroHistory[dateKey];
+                }
+            }
+            document.getElementById('statToday').textContent = todayCount;
+            document.getElementById('statMonth').textContent = monthCount;
+            document.getElementById('statYear').textContent = yearCount;
+        }
+
+        function registerCompletedPomodoro() {
+            const now = new Date();
+            const todayStr = `${now.getFullYear()}-${(now.getMonth() + 1).toString().padStart(2, '0')}-${now.getDate().toString().padStart(2, '0')}`;
+            pomodoroHistory[todayStr] = (pomodoroHistory[todayStr] || 0) + 1;
+            localStorage.setItem('pomodoro_detailed_history', JSON.stringify(pomodoroHistory));
+            updateStatsTracker();
+        }
+
+        function playChime() {
+            if (!document.getElementById('toggleSound').checked) return;
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator(); const gain = ctx.createGain();
+            osc.type = 'sine'; osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+            gain.gain.setValueAtTime(0.1, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(); osc.stop(ctx.currentTime + 0.8);
+        }
+
+        function switchMode(newMode, autoStart = false) {
+            currentMode = newMode;
+            modeButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.mode === currentMode));
+            timeLeft = times[currentMode]; updateDisplay();
+            if (autoStart) toggleTimer();
+        }
+
+        function toggleTimer() {
+            if (timerId) {
+                clearInterval(timerId); timerId = null; playPauseBtn.textContent = "Foco";
+            } else {
+                playPauseBtn.textContent = "Pausa";
+                timerId = setInterval(() => {
+                    if (timeLeft > 0) {
+                        timeLeft--; updateDisplay();
+                    } else {
+                        clearInterval(timerId); timerId = null; playPauseBtn.textContent = "Foco";
+                        playChime();
+                        if (currentMode === 'pomodoro') {
+                            registerCompletedPomodoro();
+                            switchMode('short', document.getElementById('toggleAutoBreak').checked);
+                        } else {
+                            switchMode('pomodoro', false);
+                        }
+                    }
+                }, 1000);
+            }
+        }
+
+        modeButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                if(timerId) { clearInterval(timerId); timerId = null; playPauseBtn.textContent = "Foco"; }
+                switchMode(button.dataset.mode);
+            });
+        });
+
+        playPauseBtn.addEventListener('click', toggleTimer);
+        skipBtn.addEventListener('click', () => {
+            if (timerId) { clearInterval(timerId); timerId = null; playPauseBtn.textContent = "Foco"; }
+            switchMode(currentMode === 'pomodoro' ? 'short' : 'pomodoro');
+        });
+
+        document.getElementById('aiToggle').addEventListener('click', () => {
+            aiPanel.classList.toggle('active'); document.getElementById('aiToggle').classList.toggle('active');
+            if(aiPanel.classList.contains('active') && document.getElementById('aiInput')) {
+                document.getElementById('aiInput').focus();
+            }
+        });
+
+        // Configuração IA com Suporte Completo a chaves "AQ." (Headers Seguros)
+        function initAiInterface() {
+            const apiKey = localStorage.getItem('pomodoro_gemini_api_key');
+            if (!apiKey) {
+                aiChatBox.innerHTML = `
+                    <div class="api-auto-box">
+                        <p>Estou pronto para responder a tudo (código, resumos, culinária, matemática). Ativa o meu cérebro inserindo a tua chave gratuita:</p>
+                        <a href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer">↳ Clica aqui para obter uma chave em 30 segundos</a>
+                        <div class="api-auto-input-container">
+                            <input type="password" id="autoKeyInput" class="api-auto-input" placeholder="Cola a tua chave AIzaSy ou AQ...">
+                            <button class="api-auto-btn" onclick="saveApiKeyDirectly()">Ativar</button>
+                        </div>
+                    </div>
+                `;
+                aiInputWrapper.style.opacity = "0.2"; aiInputWrapper.style.pointerEvents = "none";
+                aiQuickTags.style.opacity = "0.2"; aiQuickTags.style.pointerEvents = "none";
+            } else {
+                aiChatBox.innerHTML = `<div class="ai-msg bot">Cérebro Omnisciente online. Podes colocar qualquer questão agora mesmo.</div>`;
+                aiInputWrapper.style.opacity = "1"; aiInputWrapper.style.pointerEvents = "auto";
+                aiQuickTags.style.opacity = "1"; aiQuickTags.style.pointerEvents = "auto";
+            }
+        }
+
+        window.saveApiKeyDirectly = () => {
+            const key = document.getElementById('autoKeyInput').value.trim();
+            if(key) { localStorage.setItem('pomodoro_gemini_api_key', key); initAiInterface(); }
+        };
+
+        function appendMessage(text, sender) {
+            const msg = document.createElement('div');
+            msg.className = `ai-msg ${sender}`;
+            msg.innerHTML = text.replace(/\n/g, '<br>');
+            aiChatBox.appendChild(msg);
+            aiChatBox.scrollTop = aiChatBox.scrollHeight;
+        }
+
+        async function processAiQuery(query) {
+            if(!query.trim()) return;
+            const apiKey = localStorage.getItem('pomodoro_gemini_api_key');
+            if(!apiKey) return;
+
+            appendMessage(query, 'user');
+            aiInput.value = '';
+
+            const typingIndicator = document.createElement('div');
+            typingIndicator.className = 'ai-msg bot';
+            typingIndicator.textContent = 'A processar resposta universal...';
+            aiChatBox.appendChild(typingIndicator);
+            aiChatBox.scrollTop = aiChatBox.scrollHeight;
+
+            try {
+                // CORREÇÃO CRÍTICA: Passagem da chave via Header Seguro (Obrigatório para chaves AQ de 2026)
+                const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'x-goog-api-key': apiKey
+                    },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: query }] }] })
+                });
+
+                const data = await response.json();
+                typingIndicator.remove();
+
+                if (data.candidates && data.candidates[0].content.parts[0].text) {
+                    let textResponse = data.candidates[0].content.parts[0].text;
+                    textResponse = textResponse.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
+                    textResponse = textResponse.replace(/\*(.*?)\*/g, '<i>$1</i>');
+                    appendMessage(textResponse, 'bot');
+                } else {
+                    appendMessage("Erro na receção de dados. Confirma se a tua chave continua ativa ou reativa-a nas Configurações.", "bot");
+                }
+            } catch (error) {
+                if(typingIndicator) typingIndicator.remove();
+                appendMessage("Falha de comunicação com a rede neural.", "bot");
+            }
+        }
+
+        aiSendBtn.addEventListener('click', () => processAiQuery(aiInput.value));
+        aiInput.addEventListener('keypress', (e) => { if(e.key === 'Enter') processAiQuery(aiInput.value); });
+
+        window.useAiTag = (type) => {
+            if(type === 'tudo') aiInput.value = "Explica de forma simples e direta o seguinte assunto: ";
+            if(type === 'code') aiInput.value = "Encontra o erro de lógica e otimiza este algoritmo: ";
+            if(type === 'resumo') aiInput.value = "Cria um resumo estruturado por pontos sobre: ";
+            aiInput.focus();
+        };
+
+        // Gestor de Tarefas
+        function renderTasks() {
+            tasksList.innerHTML = '';
+            tasks.forEach((task, index) => {
+                const li = document.createElement('li');
+                li.className = `task-item ${task.completed ? 'completed' : ''}`;
+                li.innerHTML = `
+                    <div style="display:flex; align-items:center;">
+                        <input type="checkbox" class="task-check" ${task.completed ? 'checked' : ''} onchange="toggleTask(${index})">
+                        <span>${task.text}</span>
+                    </div>
+                    <button class="task-delete" onclick="deleteTask(${index})">✕</button>
+                `;
+                tasksList.appendChild(li);
+            });
+            localStorage.setItem('pomodoro_tasks', JSON.stringify(tasks));
+        }
+
+        addTaskBtn.addEventListener('click', () => {
+            if(taskInput.value.trim() !== '') {
+                tasks.push({ text: taskInput.value.trim(), completed: false });
+                taskInput.value = ''; renderTasks();
+            }
+        });
+        taskInput.addEventListener('keypress', (e) => { if(e.key === 'Enter') addTaskBtn.click(); });
+        window.toggleTask = (index) => { tasks[index].completed = !tasks[index].completed; renderTasks(); };
+        window.deleteTask = (index) => { tasks.splice(index, 1); renderTasks(); };
+
+        // Definições
+        document.getElementById('openSettings').addEventListener('click', () => settingsModal.classList.add('active'));
+        document.getElementById('closeSettings').addEventListener('click', () => settingsModal.classList.remove('active'));
+
+        function updateCustomTimes() {
+            times.pomodoro = parseInt(document.getElementById('inputPomodoro').value || 25) * 60;
+            times.short = parseInt(document.getElementById('inputShort').value || 5) * 60;
+            times.long = parseInt(document.getElementById('inputLong').value || 15) * 60;
+            if (!timerId) { timeLeft = times[currentMode]; updateDisplay(); }
+        }
+        document.getElementById('inputPomodoro').addEventListener('input', updateCustomTimes);
+        document.getElementById('inputShort').addEventListener('input', updateCustomTimes);
+        document.getElementById('inputLong').addEventListener('input', updateCustomTimes);
+
+        document.getElementById('resetHistory').addEventListener('click', () => {
+            if(confirm("Pretende limpar o histórico, tarefas e chaves definitivamente?")) {
+                localStorage.clear(); pomodoroHistory = {}; tasks = [];
+                updateStatsTracker(); renderTasks(); initAiInterface();
+                settingsModal.classList.remove('active');
+            }
+        });
+        window.addEventListener('click', (e) => { if (e.target === settingsModal) settingsModal.classList.remove('active'); });
+
+        // Inicialização Estável
+        updateStatsTracker();
+        renderTasks();
+        initAiInterface();
+    </script>
+</body>
+</html>
